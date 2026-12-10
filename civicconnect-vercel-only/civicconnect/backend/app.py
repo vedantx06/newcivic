@@ -7,6 +7,8 @@ import json
 from datetime import datetime, timezone
 from functools import wraps
 
+from werkzeug.utils import secure_filename
+
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, g
 from flask_cors import CORS
