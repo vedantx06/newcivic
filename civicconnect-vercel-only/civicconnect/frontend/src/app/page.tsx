@@ -119,7 +119,51 @@ const [uploading, setUploading] = useState(false);
       }
     } catch(e:any) { setError(e.message); } finally { setBusy(false); }
   }
- 
+
+  
+function addAttachments(files: FileList | null) {
+  if (!files) return;
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'video/mp4',
+    'video/webm',
+    'application/pdf',
+  ];
+
+  const newFiles = Array.from(files);
+  const currentFiles = [...attachments];
+
+  for (const file of newFiles) {
+    if (currentFiles.length >= 5) {
+      setError('You can upload a maximum of 5 files.');
+      break;
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+      setError(`File type not allowed: ${file.name}`);
+      continue;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError(`${file.name} exceeds the 10 MB limit.`);
+      continue;
+    }
+
+    currentFiles.push(file);
+  }
+
+  setAttachments(currentFiles);
+}
+
+function removeAttachment(index: number) {
+  setAttachments((previous) =>
+    previous.filter((_, i) => i !== index)
+  );
+}
+
 async function submitComplaint(e: React.FormEvent) {
   e.preventDefault();
 
