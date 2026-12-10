@@ -315,7 +315,38 @@ async function submitComplaint(e: React.FormEvent) {
     <div className="max-w-7xl mx-auto px-5 lg:px-8 py-9">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8"><div><div className="text-xs uppercase tracking-[.2em] text-brand font-bold mb-2">{isAdmin?'SYSTEM OVERVIEW':isOfficer?'OFFICER WORKSPACE':'CITIZEN PORTAL'}</div><h1 className="text-3xl sm:text-4xl font-extrabold">{isAdmin?'Command centre':isOfficer?'Assigned complaints':`Hello, ${profile?.full_name?.split(' ')[0]||'there'}`}</h1><p className="muted mt-2">{isAdmin?'Monitor service delivery and manage incoming complaints.':isOfficer?'Review assigned cases and keep citizens informed.':'Submit a concern or follow the progress of your requests.'}</p></div><div className="text-xs text-slate-400 flex items-center gap-2"><span className="w-2 h-2 bg-emerald-500 rounded-full"/> Secure session active</div></div>
       {(error||message)&&<div className={`mb-6 p-4 rounded-xl text-sm ${error?'bg-rose-50 text-rose-700':'bg-emerald-50 text-emerald-700'}`}>{error||message}</div>}
-      {isAdmin&&stats&&<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">{[['Total complaints',stats.total,ClipboardList],['Pending',stats.pending,Clock3],['In progress',stats.in_progress,AlertCircle],['Resolved',stats.resolved,CheckCircle2]].map(([label,value,Icon]:any)=><div className="panel p-5" key={label}><div className="flex justify-between text-slate-500 text-sm"><span>{label}</span><Icon size={18}/></div><div className="text-3xl font-extrabold mt-3">{value}</div><div className="text-xs text-slate-400 mt-1">Live database count</div></div>)}</div>}
+      
+{isAdmin && stats && (
+  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+    {[
+      ['Total complaints', stats.total, ClipboardList],
+      ['Pending', stats.pending, Clock3],
+      ['In progress', stats.in_progress, AlertCircle],
+      ['Resolved', stats.resolved, CheckCircle2],
+      ['Rejected', stats.rejected, X],
+      ['Urgent priority', stats.urgent, AlertCircle],
+      ['High priority', stats.high, AlertCircle],
+      ['Normal priority', stats.normal, ClipboardList],
+      ['Low priority', stats.low, Clock3],
+    ].map(([label, value, Icon]: any) => (
+      <div className="panel p-5" key={label}>
+        <div className="flex justify-between text-slate-500 text-sm">
+          <span>{label}</span>
+          <Icon size={18} />
+        </div>
+        <div className="text-3xl font-extrabold mt-3">
+          {value ?? 0}
+        </div>
+        <div className="text-xs text-slate-400 mt-1">
+          Live database count
+        </div>
+      </div>
+    ))}
+
+  </div>
+)}
+
       <div className={`grid gap-6 ${!isOfficer&&!isAdmin?'lg:grid-cols-[.85fr_1.5fr]':''}`}>
         {!isOfficer&&!isAdmin&&<section className="panel p-6 h-fit"><div className="flex items-center gap-3 mb-5"><div className="w-10 h-10 rounded-xl bg-blue-50 text-brand grid place-items-center"><FilePlus2/></div><div><h2 className="font-extrabold text-xl">New complaint</h2><p className="text-xs muted">Tell us what needs attention</p></div></div>
           <form onSubmit={submitComplaint} className="space-y-4">
