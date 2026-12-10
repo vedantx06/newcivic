@@ -311,28 +311,36 @@ def create_complaint():
 
 @app.get("/api/complaints")
 @require_auth
+
 def list_complaints():
+    try:
+        user = current_user()
 
-    user = current_user()
+        query = (
+            db()
+            .table("complaints")
+            .select("*")
+            .order("created_at", desc=True)
+        )
 
-    query = (
-        db()
-        .table("complaints")
-        .select("*, complaint_categories(name), departments(name)")
-        .order("created_at", desc=True)
-    )
+        if user["role"] == "citizen":
+            query = query.eq("citizen_id", user["id"])
 
-    if user["role"] == "citizen":
-        query = query.eq("citizen_id", user["id"])
+        elif user["role"] == "officer":
+            query = query.eq("assigned_officer_id", user["id"])
 
-    elif user["role"] == "officer":
-        query = query.eq("assigned_officer_id", user["id"])
+        result = query.execute()
 
-    result = query.execute()
+        return jsonify({
+            "complaints": result.data or []
+        })
 
-    return jsonify({
-        "complaints": result.data or []
-    })
+    except Exception as e:
+        import traceback
+        print("LIST COMPLAINTS ERROR:", str(e))
+        traceback.print_exc()
+        return response_error("Unable to load complaints.", 500)
+
 
 
 # --------------------------------------------------
