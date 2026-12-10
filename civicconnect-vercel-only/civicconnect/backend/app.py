@@ -170,16 +170,25 @@ def log_history(
     }).execute()
 
 
+
 # --------------------------------------------------
 # HEALTH CHECK
 # --------------------------------------------------
+
+@app.get("/")
+def root():
+    return jsonify({
+        "service": "CivicConnect API",
+        "status": "ok"
+    }), 200
+
 
 @app.get("/api/health")
 def health():
     return jsonify({
         "service": "CivicConnect API",
         "status": "ok"
-    })
+    }), 200
 
 
 # --------------------------------------------------
