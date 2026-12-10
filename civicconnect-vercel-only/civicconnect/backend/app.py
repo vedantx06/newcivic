@@ -240,6 +240,7 @@ def categories():
 
 @app.post("/api/complaints")
 @require_roles("citizen")
+
 def create_complaint():
 
     payload = request.get_json(silent=True) or {}
@@ -302,6 +303,110 @@ def create_complaint():
         return response_error(
             f"Could not create complaint: {str(exc)}",
             400
+        )
+
+
+@app.post("/api/complaints/<complaint_id>/attachments")
+@require_auth
+def save_complaint_attachments(complaint_id):
+
+    try:
+        user = current_user()
+        payload = request.get_json(silent=True) or {}
+        attachments = payload.get("attachments") or []
+
+        if not isinstance(attachments, list) or not attachments:
+            return response_error("No attachments provided.", 400)
+
+        if len(attachments) > 5:
+            return response_error("Maximum 5 attachments allowed.", 400)
+
+        complaint_result = (
+            db()
+            .table("complaints")
+            .select("id, citizen_id")
+            .eq("id", complaint_id)
+            .maybe_single()
+            .execute()
+        )
+
+        complaint = complaint_result.data
+
+        if not complaint:
+            return response_error("Complaint not found.", 404)
+
+        if (
+            user["role"] != "citizen"
+            or complaint["citizen_id"] != user["id"]
+        ):
+            return response_error(
+                "You cannot add attachments to this complaint.",
+                403
+            )
+
+        allowed_types = {
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4",
+            "video/quicktime",
+            "application/pdf"
+        }
+
+        rows = []
+
+        for item in attachments:
+
+            if not isinstance(item, dict):
+                return response_error("Invalid attachment data.", 400)
+
+            storage_path = (item.get("storage_path") or "").strip()
+            filename = (item.get("original_filename") or "").strip()
+            content_type = (item.get("content_type") or "").strip()
+
+            if not storage_path.startswith(f"{complaint_id}/"):
+                return response_error(
+                    "Invalid attachment storage path.", 400
+                )
+
+            if content_type not in allowed_types:
+                return response_error(
+                    "Unsupported attachment type.", 400
+                )
+
+            if not filename:
+                return response_error(
+                    "Attachment filename is required.", 400
+                )
+
+            rows.append({
+                "complaint_id": complaint_id,
+                "storage_path": storage_path,
+                "original_filename": filename[:255],
+                "content_type": content_type
+            })
+
+        result = (
+            db()
+            .table("complaint_attachments")
+            .insert(rows)
+            .execute()
+        )
+
+        return jsonify({
+            "message": "Attachments saved successfully.",
+            "attachments": result.data or []
+        }), 201
+
+    except Exception:
+
+        app.logger.exception(
+            "Saving complaint attachments failed"
+        )
+
+        return response_error(
+            "Could not save complaint attachments.",
+            500
         )
 
 
