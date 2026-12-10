@@ -2,7 +2,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { api } from '@/lib/api';
-import { ShieldCheck, Landmark, ClipboardList, FilePlus2, LogOut, Search, Bell, ArrowUpRight, Clock3, CheckCircle2, AlertCircle, Users, BarChart3, RefreshCw } from 'lucide-react';
+import {
+  ShieldCheck,
+  Landmark,
+  ClipboardList,
+  FilePlus2,
+  LogOut,
+  Search,
+  Bell,
+  ArrowUpRight,
+  Clock3,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  BarChart3,
+  RefreshCw,
+  Camera,
+  Paperclip,
+  X
+} from 'lucide-react';
 
 type Profile = { id:string; full_name:string; email:string; role:'citizen'|'officer'|'super_admin'; department_id?:string|null };
 type Complaint = { id:string; complaint_number:string; title:string; description:string; status:string; priority:string; location?:string; created_at:string; citizen_id:string; assigned_officer_id?:string|null };
@@ -24,6 +42,8 @@ export default function Home() {
   const [name,setName] = useState('');
   const [search,setSearch] = useState('');
   const [form,setForm] = useState({title:'',description:'',location:'',priority:'normal'});
+  const [attachments, setAttachments] = useState<File[]>([]);
+const [uploading, setUploading] = useState(false);
   const [assignments,setAssignments] = useState<Record<string,string>>({});
   const [report,setReport] = useState<any>(null);
 
