@@ -310,10 +310,12 @@ def create_complaint():
 
 @app.post("/api/complaints/<complaint_id>/attachments")
 @require_auth
+
 def save_complaint_attachments(complaint_id):
 
     try:
         user = current_user()
+
         payload = request.get_json(silent=True) or {}
         attachments = payload.get("attachments") or []
 
@@ -323,6 +325,7 @@ def save_complaint_attachments(complaint_id):
         if len(attachments) > 5:
             return response_error("Maximum 5 attachments allowed.", 400)
 
+        # Verify complaint exists
         complaint_result = (
             db()
             .table("complaints")
@@ -337,9 +340,10 @@ def save_complaint_attachments(complaint_id):
         if not complaint:
             return response_error("Complaint not found.", 404)
 
+        # Verify complaint ownership
         if (
             user["role"] != "citizen"
-            or complaint["citizen_id"] != user["id"]
+            or str(complaint["citizen_id"]) != str(user["id"])
         ):
             return response_error(
                 "You cannot add attachments to this complaint.",
@@ -351,7 +355,7 @@ def save_complaint_attachments(complaint_id):
             "image/png",
             "image/webp",
             "video/mp4",
-            "video/quicktime",
+            "video/webm",
             "application/pdf"
         }
 
@@ -362,32 +366,56 @@ def save_complaint_attachments(complaint_id):
             if not isinstance(item, dict):
                 return response_error("Invalid attachment data.", 400)
 
-            storage_path = (item.get("storage_path") or "").strip()
-            filename = (item.get("original_filename") or "").strip()
-            content_type = (item.get("content_type") or "").strip()
+            file_path = (item.get("file_path") or "").strip()
+            file_name = (item.get("file_name") or "").strip()
+            file_type = (item.get("file_type") or "").strip()
+            file_size = item.get("file_size")
 
-            if not storage_path.startswith(f"{complaint_id}/"):
+            # Validate storage path
+            expected_prefix = f'{user["id"]}/{complaint_id}/'
+
+            if (
+                not file_path.startswith(expected_prefix)
+                or ".." in file_path.split("/")
+                or len(file_path.split("/")) != 3
+            ):
                 return response_error(
                     "Invalid attachment storage path.", 400
                 )
 
-            if content_type not in allowed_types:
+            # Validate file type
+            if file_type not in allowed_types:
                 return response_error(
                     "Unsupported attachment type.", 400
                 )
 
-            if not filename:
+            # Validate filename
+            if not file_name:
                 return response_error(
                     "Attachment filename is required.", 400
                 )
 
+            # Validate file size
+            if (
+                not isinstance(file_size, int)
+                or isinstance(file_size, bool)
+                or file_size <= 0
+                or file_size > 10 * 1024 * 1024
+            ):
+                return response_error(
+                    "Invalid file size. Maximum allowed size is 10 MB.",
+                    400
+                )
+
             rows.append({
                 "complaint_id": complaint_id,
-                "storage_path": storage_path,
-                "original_filename": filename[:255],
-                "content_type": content_type
+                "file_name": file_name[:255],
+                "file_path": file_path,
+                "file_type": file_type,
+                "file_size": file_size
             })
 
+        # Save attachment metadata
         result = (
             db()
             .table("complaint_attachments")
