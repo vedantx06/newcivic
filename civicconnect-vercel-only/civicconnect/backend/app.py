@@ -237,6 +237,58 @@ def categories():
 
 
 # --------------------------------------------------
+# GET ALL COMPLAINTS
+# --------------------------------------------------
+
+@app.get("/api/complaints")
+@require_auth
+def get_complaints():
+
+    user = current_user()
+
+    try:
+
+        query = (
+            db()
+            .table("complaints")
+            .select("*")
+        )
+
+        # Citizens can see only their own complaints
+        if user["role"] == "citizen":
+            query = query.eq("citizen_id", user["id"])
+
+        # Officers can see only complaints assigned to them
+        elif user["role"] == "officer":
+            query = query.eq(
+                "assigned_officer_id",
+                user["id"]
+            )
+
+        # Super admins can see all complaints
+        elif user["role"] != "super_admin":
+            return response_error("Access denied.", 403)
+
+        result = (
+            query
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return jsonify({
+            "complaints": result.data or []
+        }), 200
+
+    except Exception:
+
+        app.logger.exception("Loading complaints failed")
+
+        return response_error(
+            "Could not load complaints.",
+            500
+        )
+
+# --------------------------------------------------
 # CREATE COMPLAINT
 # --------------------------------------------------
 
