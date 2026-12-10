@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin:0; background:#F4F7FB; color:#101828; font-family:'DM Sans',sans-serif; }
+h1,h2,h3,h4 { font-family:'Manrope',sans-serif; letter-spacing:-.035em; }
+button,input,textarea,select { font:inherit; }
+.panel { background:white; border:1px solid #E7ECF3; border-radius:18px; box-shadow:0 12px 36px rgba(16,42,67,.045); }
+.field { width:100%; border:1px solid #D9E1EC; border-radius:11px; padding:12px 14px; outline:none; background:#fff; color:#101828; }
+.field:focus { border-color:#2457C5; box-shadow:0 0 0 3px rgba(36,87,197,.10); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:11px; padding:11px 16px; font-weight:700; transition:.18s; }
+.btn-primary { background:#2457C5; color:white; }
+.btn-primary:hover { background:#1948AA; transform:translateY(-1px); }
+.btn-quiet { background:#EEF3FB; color:#1D3F77; }
+.muted { color:#667085; }
