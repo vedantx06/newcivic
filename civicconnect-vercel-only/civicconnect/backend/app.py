@@ -782,6 +782,7 @@ def update_status(complaint_id):
     })
 
 
+
 # --------------------------------------------------
 # ADMIN OVERVIEW
 # --------------------------------------------------
@@ -803,12 +804,17 @@ def admin_overview():
         "pending": 0,
         "in_progress": 0,
         "resolved": 0,
-        "rejected": 0
+        "rejected": 0,
+        "urgent": 0,
+        "high": 0,
+        "normal": 0,
+        "low": 0
     }
 
     for row in all_rows:
 
-        status = row["status"]
+        status = row.get("status")
+        priority = row.get("priority")
 
         if status in ("submitted", "under_review", "assigned"):
             counts["pending"] += 1
@@ -822,10 +828,13 @@ def admin_overview():
         elif status == "rejected":
             counts["rejected"] += 1
 
+        if priority in ("urgent", "high", "normal", "low"):
+            counts[priority] += 1
+
     return jsonify({
         "stats": counts,
         "complaints": all_rows
-    })
+    }), 200
 
 
 # --------------------------------------------------
