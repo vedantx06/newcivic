@@ -280,6 +280,91 @@ async function submitComplaint(e: React.FormEvent) {
             <button type="button" disabled={busy || form.description.length<20} onClick={getAiSuggestion} className="btn btn-quiet w-full text-sm">✦ Improve with Gemini AI</button>
             <label className="block text-sm font-semibold">Location<input className="field mt-2" value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="Area, street or landmark"/></label>
             <button type="button" disabled={busy} onClick={useMyLocation} className="btn btn-quiet w-full text-sm">Use my current location</button>
+            
+{/* Camera and attachment upload */}
+<div className="space-y-3 mt-4">
+
+  <label className="block text-sm font-semibold">
+    Attach Photos, Videos or Documents
+  </label>
+
+  {/* Camera button */}
+  <div>
+    <label className="btn btn-quiet w-full text-sm flex items-center justify-center gap-2 cursor-pointer">
+      <Camera size={18} />
+      Take a Photo
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        disabled={busy}
+        onChange={(e) => {
+          addAttachments(e.target.files);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  </div>
+
+  {/* Choose files button */}
+  <div>
+    <label className="btn btn-quiet w-full text-sm flex items-center justify-center gap-2 cursor-pointer">
+      <Paperclip size={18} />
+      Choose Photos, Videos or PDFs
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf"
+        multiple
+        className="hidden"
+        disabled={busy}
+        onChange={(e) => {
+          addAttachments(e.target.files);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  </div>
+
+  {/* Selected attachments */}
+  {attachments.length > 0 && (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">
+        Selected files ({attachments.length}/5)
+      </p>
+
+      {attachments.map((file, index) => (
+        <div
+          key={`${file.name}-${index}`}
+          className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"
+        >
+          <div className="min-w-0">
+            <p className="truncate font-medium">{file.name}</p>
+            <p className="text-xs opacity-70">
+              {(file.size / (1024 * 1024)).toFixed(2)} MB
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => removeAttachment(index)}
+            disabled={busy}
+            className="text-red-500"
+            aria-label={`Remove ${file.name}`}
+          >
+            <X size={18} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+
+  <p className="text-xs opacity-70">
+    Maximum 5 files. Each file must be 10 MB or smaller.
+    Accepted formats: JPG, PNG, WEBP, MP4, WEBM and PDF.
+  </p>
+</div>
+
             <label className="block text-sm font-semibold">Priority<select className="field mt-2" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
             <button disabled={busy} className="btn btn-primary w-full">{busy?'Submitting…':'Submit complaint'} <ArrowUpRight size={16}/></button>
           </form>
