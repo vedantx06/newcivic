@@ -245,8 +245,9 @@ def categories():
     })
 
 
+
 # --------------------------------------------------
-# GET ALL COMPLAINTS
+# GET ALL COMPLAINTS WITH ATTACHMENTS
 # --------------------------------------------------
 
 @app.get("/api/complaints")
@@ -256,7 +257,6 @@ def get_complaints():
     user = current_user()
 
     try:
-
         query = (
             db()
             .table("complaints")
@@ -269,12 +269,8 @@ def get_complaints():
 
         # Officers can see only complaints assigned to them
         elif user["role"] == "officer":
-            query = query.eq(
-                "assigned_officer_id",
-                user["id"]
-            )
+            query = query.eq("assigned_officer_id", user["id"])
 
-        # Super admins can see all complaints
         elif user["role"] != "super_admin":
             return response_error("Access denied.", 403)
 
@@ -284,8 +280,74 @@ def get_complaints():
             .execute()
         )
 
+        complaint_rows = result.data or []
+
+        # Fetch attachments belonging to these complaints
+        complaint_ids = [row["id"] for row in complaint_rows]
+
+        attachments_by_complaint = {}
+
+        if complaint_ids:
+
+            attachment_result = (
+                db()
+                .table("complaint_attachments")
+                .select("*")
+                .in_("complaint_id", complaint_ids)
+                .execute()
+            )
+
+            for attachment in attachment_result.data or []:
+
+                signed_url = None
+
+                try:
+                    signed_result = (
+                        db()
+                        .storage
+                        .from_("complaint-evidence")
+                        .create_signed_url(
+                            attachment["file_path"],
+                            3600
+                        )
+                    )
+
+                    signed_data = getattr(
+                        signed_result, "data", signed_result
+                    )
+
+                    if isinstance(signed_data, dict):
+                        signed_url = (
+                            signed_data.get("signedURL")
+                            or signed_data.get("signedUrl")
+                        )
+
+                    if not signed_url:
+                        signed_url = getattr(
+                            signed_data, "signed_url", None
+                        )
+
+                except Exception:
+                    app.logger.exception(
+                        "Could not create attachment URL"
+                    )
+
+                attachment["signed_url"] = signed_url
+
+                attachments_by_complaint.setdefault(
+                    attachment["complaint_id"], []
+                ).append(attachment)
+
+        # Add attachments to each complaint
+        for complaint in complaint_rows:
+            complaint["attachments"] = (
+                attachments_by_complaint.get(
+                    complaint["id"], []
+                )
+            )
+
         return jsonify({
-            "complaints": result.data or []
+            "complaints": complaint_rows
         }), 200
 
     except Exception:
