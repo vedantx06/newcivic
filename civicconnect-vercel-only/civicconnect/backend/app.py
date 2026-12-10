@@ -246,6 +246,7 @@ def categories():
 
 
 
+
 # --------------------------------------------------
 # GET ALL COMPLAINTS WITH ATTACHMENTS
 # --------------------------------------------------
@@ -263,13 +264,14 @@ def get_complaints():
             .select("*")
         )
 
-        # Citizens can see only their own complaints
         if user["role"] == "citizen":
             query = query.eq("citizen_id", user["id"])
 
-        # Officers can see only complaints assigned to them
         elif user["role"] == "officer":
-            query = query.eq("assigned_officer_id", user["id"])
+            query = query.eq(
+                "assigned_officer_id",
+                user["id"]
+            )
 
         elif user["role"] != "super_admin":
             return response_error("Access denied.", 403)
@@ -282,13 +284,13 @@ def get_complaints():
 
         complaint_rows = result.data or []
 
-        # Fetch attachments belonging to these complaints
-        complaint_ids = [row["id"] for row in complaint_rows]
+        complaint_ids = [
+            complaint["id"] for complaint in complaint_rows
+        ]
 
         attachments_by_complaint = {}
 
         if complaint_ids:
-
             attachment_result = (
                 db()
                 .table("complaint_attachments")
@@ -298,7 +300,6 @@ def get_complaints():
             )
 
             for attachment in attachment_result.data or []:
-
                 signed_url = None
 
                 try:
@@ -338,7 +339,6 @@ def get_complaints():
                     attachment["complaint_id"], []
                 ).append(attachment)
 
-        # Add attachments to each complaint
         for complaint in complaint_rows:
             complaint["attachments"] = (
                 attachments_by_complaint.get(
@@ -351,7 +351,6 @@ def get_complaints():
         }), 200
 
     except Exception:
-
         app.logger.exception("Loading complaints failed")
 
         return response_error(
