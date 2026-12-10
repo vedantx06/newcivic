@@ -119,14 +119,106 @@ const [uploading, setUploading] = useState(false);
       }
     } catch(e:any) { setError(e.message); } finally { setBusy(false); }
   }
-  async function submitComplaint(e:React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError(''); setMessage('');
-    try {
-      const result = await api<{complaint:Complaint}>('/complaints',{method:'POST',body:JSON.stringify(form)});
-      setMessage(`Complaint registered successfully. Tracking ID: ${result.complaint.complaint_number}`);
-      setForm({title:'',description:'',location:'',priority:'normal'}); await load();
-    } catch(e:any) { setError(e.message); } finally { setBusy(false); }
+ 
+async function submitComplaint(e: React.FormEvent) {
+  e.preventDefault();
+
+  setBusy(true);
+  setUploading(false);
+  setError('');
+  setMessage('');
+
+  const uploadedPaths: string[] = [];
+
+  try {
+    // STEP 1: Register the complaint first
+    const result = await api<{ complaint: Complaint }>('/complaints', {
+      method: 'POST',
+      body: JSON.stringify(form),
+    });
+
+    const complaintId = result.complaint.id;
+
+    // STEP 2: Upload attachments, if any
+    if (attachments.length > 0) {
+      setUploading(true);
+
+      const sessionResult = await supabase.auth.getSession();
+      const session = sessionResult.data.session;
+
+      if (!session) {
+        throw new Error('Please log in again before uploading attachments.');
+      }
+
+      const attachmentRecords = [];
+
+      for (const file of attachments) {
+        const extension = file.name.split('.').pop() || 'file';
+        const filePath = `${session.user.id}/${complaintId}/${crypto.randomUUID()}.${extension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('complaint-evidence')
+          .upload(filePath, file, {
+            contentType: file.type,
+            upsert: false,
+          });
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        uploadedPaths.push(filePath);
+
+        attachmentRecords.push({
+          file_name: file.name,
+          file_path: filePath,
+          file_type: file.type,
+          file_size: file.size,
+        });
+      }
+
+      // STEP 3: Save attachment information in the backend
+      await api(`/complaints/${complaintId}/attachments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          attachments: attachmentRecords,
+        }),
+      });
+    }
+
+    // STEP 4: Show success and reset the form
+    setMessage(
+      `Complaint registered successfully. Tracking ID: ${result.complaint.complaint_number}`
+    );
+
+    setForm({
+      title: '',
+      description: '',
+      location: '',
+      priority: 'normal',
+    });
+
+    setAttachments([]);
+
+    await load();
+
+  } catch (e: any) {
+    // STEP 5: Clean up uploaded files if an upload/metadata step fails
+    if (uploadedPaths.length > 0) {
+      await supabase.storage
+        .from('complaint-evidence')
+        .remove(uploadedPaths);
+    }
+
+    setError(e.message || 'Something went wrong while submitting your complaint.');
+
+  } finally {
+    setBusy(false);
+    setUploading(false);
   }
+}
+
+    
   async function changeStatus(id:string,status:string) {
     setBusy(true); setError('');
     try { await api(`/complaints/${id}/status`,{method:'PATCH',body:JSON.stringify({status})}); setMessage('Complaint status updated.'); await load(); }
