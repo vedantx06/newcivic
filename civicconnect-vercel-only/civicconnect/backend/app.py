@@ -4,6 +4,8 @@ import requests
 from datetime import datetime, timezone
 from functools import wraps
 
+from flask_cors import CORS
+
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, g
 from flask_cors import CORS
@@ -11,6 +13,16 @@ from supabase import create_client, Client
 
 load_dotenv()
 app = Flask(__name__)
+CORS(
+    app,
+    resources={
+        r"/*": {
+            "origins": ["https://newcivic-frontend.vercel.app"]
+        }
+    },
+    allow_headers=["Content-Type", "Authorization", "apikey", "x-client-info"],
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").split(",")}},
      supports_credentials=False)
 
