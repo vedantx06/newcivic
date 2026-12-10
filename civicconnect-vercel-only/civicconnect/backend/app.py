@@ -82,10 +82,10 @@ def current_user():
     return getattr(g, "user", None)
 
 
+
 def require_auth(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-
         header = request.headers.get("Authorization", "")
 
         if not header.startswith("Bearer "):
@@ -96,6 +96,17 @@ def require_auth(fn):
         try:
             auth_user = db().auth.get_user(token).user
 
+            if auth_user is None:
+                return response_error("Invalid authentication token.", 401)
+
+        except Exception as e:
+            app.logger.exception("SUPABASE TOKEN VALIDATION FAILED")
+            return response_error(
+                "Token validation failed. Check backend logs.",
+                401
+            )
+
+        try:
             profile_res = (
                 db()
                 .table("profiles")
@@ -108,15 +119,17 @@ def require_auth(fn):
             g.user = profile_res.data
             g.auth_user = auth_user
 
-        except Exception:
+        except Exception as e:
+            app.logger.exception("USER PROFILE LOOKUP FAILED")
             return response_error(
-                "Your session is invalid or expired. Please sign in again.",
-                401
+                "User profile could not be loaded. Check backend logs.",
+                500
             )
 
         return fn(*args, **kwargs)
 
     return wrapper
+
 
 
 def require_roles(*roles):
