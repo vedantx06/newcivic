@@ -1328,215 +1328,147 @@ async function trackComplaint(id: string) {
           CivicConnect · Public service with transparency and accountability
 
           
+
 {/* --------------------------------------------------
-    COMPLAINT TRACKING WINDOW
+    COMPLAINT TRACKING POPUP
 -------------------------------------------------- */}
 
-{profile?.role === 'citizen' && (
-  <div className="mt-6">
+{profile?.role === 'citizen' && (trackingLoading || trackingError || trackingData) && (
+  <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <section className="panel bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6">
 
-    {trackingLoading && (
-      <section className="panel p-6 text-center">
-        <RefreshCw className="animate-spin mx-auto mb-2" />
-        Loading complaint tracking...
-      </section>
-    )}
+      <div className="flex justify-between items-center mb-5">
+        <h2 className="text-xl font-extrabold">
+          Complaint Tracking
+        </h2>
 
-    {trackingError && (
-      <section className="panel p-5 text-red-600">
-        {trackingError}
-      </section>
-    )}
+        <button
+          type="button"
+          onClick={() => {
+            setTrackingData(null);
+            setTrackingError('');
+            setTrackingLoading(false);
+          }}
+          className="text-slate-500 hover:text-red-500"
+        >
+          <X size={24} />
+        </button>
+      </div>
 
-    {trackingData && (
-      <section className="panel p-6 mt-5">
+      {trackingLoading && (
+        <div className="text-center py-10">
+          <RefreshCw className="animate-spin mx-auto mb-3" />
+          Loading complaint tracking...
+        </div>
+      )}
 
-        <div className="flex justify-between items-start gap-3 mb-5">
+      {trackingError && (
+        <div className="bg-rose-50 text-rose-700 rounded-xl p-4">
+          {trackingError}
+        </div>
+      )}
 
-          <div>
-            <p className="text-xs muted">
-              COMPLAINT TRACKING
-            </p>
+      {trackingData && (
+        <>
+          <div className="border-b pb-5 mb-5">
+            <p className="text-xs muted">TRACKING ID</p>
 
-            <h2 className="text-xl font-extrabold mt-1">
+            <h3 className="font-extrabold text-lg mt-1">
               {trackingData.complaint.complaint_number}
-            </h2>
-
-            <p className="text-sm muted mt-1">
-              {trackingData.complaint.title}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setTrackingData(null)}
-            className="text-slate-500 hover:text-red-500"
-            aria-label="Close tracking"
-          >
-            <X size={22} />
-          </button>
-
-        </div>
-
-        <div className="mb-6">
-
-          <span
-            className={`inline-block text-xs font-bold px-3 py-2 rounded-full ${
-              badge[trackingData.complaint.status] ||
-              'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {statuses[trackingData.complaint.status] ||
-              trackingData.complaint.status}
-          </span>
-
-          <p className="text-xs muted mt-3">
-            Submitted: {
-              new Date(
-                trackingData.complaint.created_at
-              ).toLocaleString()
-            }
-          </p>
-
-        </div>
-
-        <h3 className="font-extrabold text-lg mb-5">
-          Complaint Progress
-        </h3>
-
-        {trackingData.history.length === 0 ? (
-
-          <p className="text-sm muted">
-            No status history available yet.
-          </p>
-
-        ) : (
-
-          <div className="space-y-5">
-
-            {trackingData.history.map((item, index) => (
-
-              <div
-                key={item.id}
-                className="flex gap-3"
-              >
-
-                <div className="flex flex-col items-center">
-
-                  <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <CheckCircle2 size={19} />
-                  </div>
-
-                  {index !== trackingData.history.length - 1 && (
-                    <div className="w-0.5 flex-1 min-h-8 bg-slate-200" />
-                  )}
-
-                </div>
-
-                <div className="pb-3 flex-1">
-
-                  <p className="font-bold text-sm">
-                    {statuses[item.new_status] ||
-                      item.new_status}
-                  </p>
-
-                  <p className="text-xs muted mt-1">
-                    {new Date(
-                      item.created_at
-                    ).toLocaleString()}
-                  </p>
-
-                  {item.note && (
-                    <div className="mt-2 bg-mist rounded-lg p-3">
-                      <p className="text-xs font-semibold mb-1">
-                        Remarks
-                      </p>
-
-                      <p className="text-sm">
-                        {item.note}
-                      </p>
-                    </div>
-                  )}
-
-                </div>
-
-              </div>
-
-            ))}
-
-          </div>
-
-        )}
-
-        {/* ATTACHMENTS */}
-
-        {trackingData.attachments.length > 0 && (
-
-          <div className="mt-7 border-t border-slate-100 pt-5">
-
-            <h3 className="font-extrabold text-lg mb-3">
-              Complaint Evidence
             </h3>
 
-            <div className="space-y-2">
+            <p className="font-semibold mt-2">
+              {trackingData.complaint.title}
+            </p>
+
+            <span className={`inline-block mt-3 text-xs font-bold px-3 py-2 rounded-full ${
+              badge[trackingData.complaint.status] || 'bg-slate-100 text-slate-700'
+            }`}>
+              {statuses[trackingData.complaint.status] || trackingData.complaint.status}
+            </span>
+
+            <p className="text-xs muted mt-3">
+              Submitted: {new Date(trackingData.complaint.created_at).toLocaleString()}
+            </p>
+          </div>
+
+          <h3 className="font-extrabold mb-4">
+            Complaint Progress
+          </h3>
+
+          {trackingData.history.length === 0 ? (
+            <p className="text-sm muted">
+              No status history available yet.
+            </p>
+          ) : (
+            <div className="space-y-5">
+              {trackingData.history.map((item, index) => (
+                <div key={item.id} className="flex gap-3">
+                  <CheckCircle2 className="text-blue-600 shrink-0" size={21} />
+
+                  <div>
+                    <p className="font-bold text-sm">
+                      {statuses[item.new_status] || item.new_status}
+                    </p>
+
+                    <p className="text-xs muted mt-1">
+                      {new Date(item.created_at).toLocaleString()}
+                    </p>
+
+                    {item.note && (
+                      <p className="text-sm mt-2">
+                        {item.note}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {trackingData.attachments.length > 0 && (
+            <div className="border-t mt-6 pt-5">
+              <h3 className="font-extrabold mb-3">
+                Complaint Evidence
+              </h3>
 
               {trackingData.attachments.map(file => (
-
-                <div
-                  key={file.id}
-                  className="flex items-center justify-between gap-3 bg-mist p-3 rounded-lg"
-                >
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">
-                      {file.original_filename}
-                    </p>
-
-                    <p className="text-xs muted">
-                      {file.content_type}
-                    </p>
-                  </div>
+                <div key={file.id} className="flex justify-between items-center gap-3 bg-mist rounded-lg p-3 mb-2">
+                  <span className="text-sm truncate">
+                    {file.original_filename}
+                  </span>
 
                   {file.signed_url ? (
-
                     <a
                       href={file.signed_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-bold text-blue-600 hover:underline"
+                      className="text-sm text-blue-600 font-bold"
                     >
                       View
                     </a>
-
                   ) : (
-
-                    <span className="text-xs muted">
-                      Unavailable
-                    </span>
-
+                    <span className="text-xs muted">Unavailable</span>
                   )}
-
                 </div>
-
               ))}
-
             </div>
+          )}
+        </>
+      )}
 
-          </div>
+      <button
+        type="button"
+        className="btn btn-quiet w-full mt-6"
+        onClick={() => {
+          setTrackingData(null);
+          setTrackingError('');
+        }}
+      >
+        Close
+      </button>
 
-        )}
-
-        <button
-          type="button"
-          className="btn btn-quiet mt-6"
-          onClick={() => setTrackingData(null)}
-        >
-          Close Tracking
-        </button>
-
-      </section>
-    )}
-
+    </section>
   </div>
 )}
 
