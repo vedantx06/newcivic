@@ -476,6 +476,28 @@ const [trackingError, setTrackingError] = useState('');
     }
   }
 
+  
+async function trackComplaint(id: string) {
+  setTrackingLoading(true);
+  setTrackingError('');
+  setTrackingData(null);
+
+  try {
+    const result = await api<ComplaintTracking>(
+      `/complaints/${id}`
+    );
+
+    setTrackingData(result);
+
+  } catch (e: any) {
+    setTrackingError(
+      e.message || 'Could not load complaint details.'
+    );
+  } finally {
+    setTrackingLoading(false);
+  }
+}
+
   async function changeStatus(id: string, status: string) {
     setBusy(true);
     setError('');
