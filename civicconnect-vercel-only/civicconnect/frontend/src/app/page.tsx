@@ -32,6 +32,7 @@ type Profile = {
   department_id?: string | null;
 };
 
+
 type Complaint = {
   id: string;
   complaint_number: string;
@@ -44,6 +45,29 @@ type Complaint = {
   citizen_id: string;
   assigned_officer_id?: string | null;
 };
+
+type ComplaintHistory = {
+  id: string;
+  old_status: string | null;
+  new_status: string;
+  note: string | null;
+  created_at: string;
+  actor_id?: string | null;
+};
+
+type ComplaintAttachment = {
+  id: string;
+  original_filename: string;
+  content_type: string;
+  signed_url: string | null;
+};
+
+type ComplaintTracking = {
+  complaint: Complaint;
+  history: ComplaintHistory[];
+  attachments: ComplaintAttachment[];
+};
+
 
 const statuses: Record<string, string> = {
   submitted: 'Submitted',
