@@ -1326,6 +1326,220 @@ async function trackComplaint(id: string) {
 
         <footer className="text-center text-xs text-slate-400 py-10">
           CivicConnect · Public service with transparency and accountability
+
+          
+{/* --------------------------------------------------
+    COMPLAINT TRACKING WINDOW
+-------------------------------------------------- */}
+
+{profile?.role === 'citizen' && (
+  <div className="mt-6">
+
+    {trackingLoading && (
+      <section className="panel p-6 text-center">
+        <RefreshCw className="animate-spin mx-auto mb-2" />
+        Loading complaint tracking...
+      </section>
+    )}
+
+    {trackingError && (
+      <section className="panel p-5 text-red-600">
+        {trackingError}
+      </section>
+    )}
+
+    {trackingData && (
+      <section className="panel p-6 mt-5">
+
+        <div className="flex justify-between items-start gap-3 mb-5">
+
+          <div>
+            <p className="text-xs muted">
+              COMPLAINT TRACKING
+            </p>
+
+            <h2 className="text-xl font-extrabold mt-1">
+              {trackingData.complaint.complaint_number}
+            </h2>
+
+            <p className="text-sm muted mt-1">
+              {trackingData.complaint.title}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTrackingData(null)}
+            className="text-slate-500 hover:text-red-500"
+            aria-label="Close tracking"
+          >
+            <X size={22} />
+          </button>
+
+        </div>
+
+        <div className="mb-6">
+
+          <span
+            className={`inline-block text-xs font-bold px-3 py-2 rounded-full ${
+              badge[trackingData.complaint.status] ||
+              'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {statuses[trackingData.complaint.status] ||
+              trackingData.complaint.status}
+          </span>
+
+          <p className="text-xs muted mt-3">
+            Submitted: {
+              new Date(
+                trackingData.complaint.created_at
+              ).toLocaleString()
+            }
+          </p>
+
+        </div>
+
+        <h3 className="font-extrabold text-lg mb-5">
+          Complaint Progress
+        </h3>
+
+        {trackingData.history.length === 0 ? (
+
+          <p className="text-sm muted">
+            No status history available yet.
+          </p>
+
+        ) : (
+
+          <div className="space-y-5">
+
+            {trackingData.history.map((item, index) => (
+
+              <div
+                key={item.id}
+                className="flex gap-3"
+              >
+
+                <div className="flex flex-col items-center">
+
+                  <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <CheckCircle2 size={19} />
+                  </div>
+
+                  {index !== trackingData.history.length - 1 && (
+                    <div className="w-0.5 flex-1 min-h-8 bg-slate-200" />
+                  )}
+
+                </div>
+
+                <div className="pb-3 flex-1">
+
+                  <p className="font-bold text-sm">
+                    {statuses[item.new_status] ||
+                      item.new_status}
+                  </p>
+
+                  <p className="text-xs muted mt-1">
+                    {new Date(
+                      item.created_at
+                    ).toLocaleString()}
+                  </p>
+
+                  {item.note && (
+                    <div className="mt-2 bg-mist rounded-lg p-3">
+                      <p className="text-xs font-semibold mb-1">
+                        Remarks
+                      </p>
+
+                      <p className="text-sm">
+                        {item.note}
+                      </p>
+                    </div>
+                  )}
+
+                </div>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        )}
+
+        {/* ATTACHMENTS */}
+
+        {trackingData.attachments.length > 0 && (
+
+          <div className="mt-7 border-t border-slate-100 pt-5">
+
+            <h3 className="font-extrabold text-lg mb-3">
+              Complaint Evidence
+            </h3>
+
+            <div className="space-y-2">
+
+              {trackingData.attachments.map(file => (
+
+                <div
+                  key={file.id}
+                  className="flex items-center justify-between gap-3 bg-mist p-3 rounded-lg"
+                >
+
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">
+                      {file.original_filename}
+                    </p>
+
+                    <p className="text-xs muted">
+                      {file.content_type}
+                    </p>
+                  </div>
+
+                  {file.signed_url ? (
+
+                    <a
+                      href={file.signed_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-bold text-blue-600 hover:underline"
+                    >
+                      View
+                    </a>
+
+                  ) : (
+
+                    <span className="text-xs muted">
+                      Unavailable
+                    </span>
+
+                  )}
+
+                </div>
+
+              ))}
+
+            </div>
+
+          </div>
+
+        )}
+
+        <button
+          type="button"
+          className="btn btn-quiet mt-6"
+          onClick={() => setTrackingData(null)}
+        >
+          Close Tracking
+        </button>
+
+      </section>
+    )}
+
+  </div>
+)}
+
         </footer>
       </div>
     </main>
