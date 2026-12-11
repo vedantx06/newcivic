@@ -223,7 +223,7 @@ def supabase_health():
             "status": "error",
             "profiles_table": "unavailable"
         }), 503
- like this
+
 
 
 # --------------------------------------------------
