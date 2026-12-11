@@ -343,7 +343,7 @@ def get_complaints():
                         .storage
                         .from_("complaint-evidence")
                         .create_signed_url(
-                            attachment["file_path"],
+                            attachment["storage_path"],
                             3600
                         )
                     )
