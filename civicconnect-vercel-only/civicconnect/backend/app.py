@@ -1199,12 +1199,10 @@ def reverse_geocode():
     payload = request.get_json(silent=True) or {}
 
     try:
-
         lat = float(payload.get("latitude"))
         lng = float(payload.get("longitude"))
 
     except (TypeError, ValueError):
-
         return response_error(
             "Valid latitude and longitude are required."
         )
@@ -1223,7 +1221,6 @@ def reverse_geocode():
         )
 
     try:
-
         result = requests.get(
             "https://maps.googleapis.com/maps/api/geocode/json",
             params={
@@ -1238,10 +1235,18 @@ def reverse_geocode():
         data = result.json()
 
         if data.get("status") != "OK" or not data.get("results"):
-            return response_error(
-                "Google Maps could not resolve this location.",
-                422
+
+            app.logger.error(
+                "Google Geocoding API error: status=%s, error_message=%s",
+                data.get("status"),
+                data.get("error_message")
             )
+
+            return jsonify({
+                "error": "Google Maps could not resolve this location.",
+                "google_status": data.get("status"),
+                "google_message": data.get("error_message")
+            }), 422
 
         first = data["results"][0]
 
@@ -1249,7 +1254,7 @@ def reverse_geocode():
             "formatted_address": first["formatted_address"],
             "latitude": lat,
             "longitude": lng
-        })
+        }), 200
 
     except Exception:
 
@@ -1263,6 +1268,7 @@ def reverse_geocode():
         )
 
 
+        
 # --------------------------------------------------
 # ERROR HANDLERS
 # --------------------------------------------------
