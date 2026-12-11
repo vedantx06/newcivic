@@ -34,6 +34,8 @@ export default function Home() {
   const [stats,setStats] = useState<any>(null);
   const [officers,setOfficers] = useState<any[]>([]);
   const [busy,setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+const [submitting, setSubmitting] = useState(false);
   const [message,setMessage] = useState('');
   const [error,setError] = useState('');
   const [mode,setMode] = useState<'login'|'register'>('login');
