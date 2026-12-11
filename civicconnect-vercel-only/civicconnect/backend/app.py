@@ -1139,9 +1139,9 @@ def ai_complaint_assist():
         "Complaint text: " + description
     )
 
+    
     try:
-
-     model = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+        model = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
 
         result = requests.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -1185,6 +1185,7 @@ def ai_complaint_assist():
             "AI assistance is temporarily unavailable.",
             502
         )
+
 
 
 # --------------------------------------------------
