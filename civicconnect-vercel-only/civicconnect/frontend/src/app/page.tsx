@@ -1280,6 +1280,44 @@ async function sendComplaintMessage(id: string) {
                   
                     </div>
 
+                   
+                    {/* STAFF MESSAGE TO CITIZEN */}
+
+                    {(isOfficer || isAdmin) && (
+                      <div className="mt-4 border-t pt-4">
+                        <label className="block text-sm font-bold mb-2">
+                          Send update to citizen
+                        </label>
+
+                        <textarea
+                          className="field min-h-24"
+                          placeholder="Example: Your complaint has been inspected and the issue has been fixed."
+                          maxLength={2000}
+                          value={messageDrafts[c.id] || ''}
+                          onChange={e =>
+                            setMessageDrafts(prev => ({
+                              ...prev,
+                              [c.id]: e.target.value
+                            }))
+                          }
+                        />
+
+                        <button
+                          type="button"
+                          disabled={
+                            !messageDrafts[c.id]?.trim() ||
+                            sendingMessageId === c.id
+                          }
+                          onClick={() => sendComplaintMessage(c.id)}
+                          className="btn btn-primary mt-3 w-full sm:w-auto"
+                        >
+                          {sendingMessageId === c.id
+                            ? 'Sending...'
+                            : 'Send Update'}
+                        </button>
+                      </div>
+                    )}
+
                     {/* CITIZEN COMPLAINT TRACKING */}
 
                     {profile?.role === 'citizen' && (
