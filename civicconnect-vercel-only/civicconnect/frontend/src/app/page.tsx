@@ -120,6 +120,8 @@ const [trackingData, setTrackingData] =
 const [trackingLoading, setTrackingLoading] = useState(false);
 const [trackingError, setTrackingError] = useState('');
 
+  const [messageDrafts, setMessageDrafts] = useState<Record<string, string>>({});
+const [sendingMessageId, setSendingMessageId] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
