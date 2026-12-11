@@ -1111,9 +1111,7 @@ def ai_complaint_assist():
 
     payload = request.get_json(silent=True) or {}
 
-    description = (
-        payload.get("description") or ""
-    ).strip()
+    description = (payload.get("description") or "").strip()
 
     if len(description) < 20 or len(description) > 5000:
         return response_error(
@@ -1123,10 +1121,10 @@ def ai_complaint_assist():
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
-        return response_error(
-            "Gemini AI is not configured yet.",
-            503
-        )
+        app.logger.error("GEMINI_API_KEY is missing.")
+        return response_error("Gemini AI is not configured.", 503)
+
+    model = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 
     prompt = (
         "You assist a public-service complaint portal. "
@@ -1139,13 +1137,13 @@ def ai_complaint_assist():
         "Complaint text: " + description
     )
 
-    
     try:
-        model = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
-
         result = requests.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            params={"key": api_key},
+            headers={
+                "x-goog-api-key": api_key,
+                "Content-Type": "application/json"
+            },
             json={
                 "contents": [
                     {
@@ -1162,25 +1160,91 @@ def ai_complaint_assist():
             timeout=25
         )
 
-        result.raise_for_status()
+        if not result.ok:
+            app.logger.error(
+                "Gemini API rejected request. Model=%s Status=%s Response=%s",
+                model,
+                result.status_code,
+                result.text[:2000]
+            )
 
-        generated_text = (
-            result.json()["candidates"][0]["content"]["parts"][0]["text"]
-        )
+            return response_error(
+                "Gemini API request failed. Check backend logs.",
+                502
+            )
+
+        data = result.json()
+
+        candidates = data.get("candidates") or []
+
+        if not candidates:
+            app.logger.error(
+                "Gemini returned no candidates. Response=%s",
+                result.text[:2000]
+            )
+            return response_error(
+                "Gemini did not generate a suggestion.",
+                502
+            )
+
+        parts = candidates[0].get("content", {}).get("parts", [])
+
+        if not parts or not parts[0].get("text"):
+            app.logger.error(
+                "Gemini returned an empty response. Response=%s",
+                result.text[:2000]
+            )
+            return response_error(
+                "Gemini returned an empty suggestion.",
+                502
+            )
+
+        generated_text = parts[0]["text"].strip()
 
         suggestion = json.loads(generated_text)
+
+        required_keys = [
+            "suggested_title",
+            "concise_summary",
+            "suggested_category",
+            "urgency"
+        ]
+
+        if not all(key in suggestion for key in required_keys):
+            app.logger.error(
+                "Gemini response is missing required fields: %s",
+                generated_text[:2000]
+            )
+            return response_error(
+                "Gemini returned an incomplete suggestion.",
+                502
+            )
 
         return jsonify({
             "suggestion": suggestion,
             "requires_citizen_review": True
-        })
+        }), 200
+
+    except requests.Timeout:
+        app.logger.error("Gemini API request timed out.")
+        return response_error("Gemini API request timed out.", 504)
+
+    except requests.RequestException as e:
+        app.logger.error(
+            "Gemini network error: %s",
+            str(e)[:1000]
+        )
+        return response_error("Could not connect to Gemini.", 502)
+
+    except (ValueError, KeyError, TypeError) as e:
+        app.logger.exception(
+            "Could not process Gemini response: %s",
+            str(e)[:1000]
+        )
+        return response_error("Could not process Gemini response.", 502)
 
     except Exception:
-
-        app.logger.exception(
-            "Gemini complaint assistance failed"
-        )
-
+        app.logger.exception("Unexpected Gemini complaint assistance error.")
         return response_error(
             "AI assistance is temporarily unavailable.",
             502
