@@ -1242,8 +1242,24 @@ async function trackComplaint(id: string) {
                           )}
                         </div>
                       )}
+                  
                     </div>
+
+                    {/* CITIZEN COMPLAINT TRACKING */}
+
+                    {profile?.role === 'citizen' && (
+                      <button
+                        type="button"
+                        onClick={() => trackComplaint(c.id)}
+                        className="btn btn-quiet mt-4 w-full sm:w-auto"
+                      >
+                        Track Complaint
+                        <ArrowUpRight size={16} />
+                      </button>
+                    )}
+
                   </article>
+
                 ))}
               </div>
             )}
