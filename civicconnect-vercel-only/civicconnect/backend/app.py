@@ -204,6 +204,27 @@ def health():
         "status": "ok"
     }), 200
 
+@app.get("/api/health/supabase")
+def supabase_health():
+    try:
+        db().table("profiles").select("id").limit(1).execute()
+
+        return jsonify({
+            "status": "ok",
+            "profiles_table": "accessible"
+        }), 200
+
+    except Exception:
+        app.logger.exception(
+            "SUPABASE PROFILE TABLE HEALTH CHECK FAILED"
+        )
+
+        return jsonify({
+            "status": "error",
+            "profiles_table": "unavailable"
+        }), 503
+ like this
+
 
 # --------------------------------------------------
 # USER PROFILE
