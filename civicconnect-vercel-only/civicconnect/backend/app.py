@@ -393,13 +393,13 @@ def get_complaints():
             500
         )
 
+
 # --------------------------------------------------
 # CREATE COMPLAINT
 # --------------------------------------------------
 
 @app.post("/api/complaints")
 @require_roles("citizen")
-
 def create_complaint():
 
     payload = request.get_json(silent=True) or {}
@@ -433,13 +433,15 @@ def create_complaint():
         data["department_id"] = payload["department_id"]
 
     try:
-
         result = (
             db()
             .table("complaints")
             .insert(data)
             .execute()
         )
+
+        if not result.data:
+            raise RuntimeError("Complaint insert returned no data.")
 
         complaint = result.data[0]
 
@@ -456,7 +458,6 @@ def create_complaint():
         }), 201
 
     except Exception as exc:
-
         app.logger.exception("Complaint creation failed")
 
         return response_error(
@@ -465,9 +466,12 @@ def create_complaint():
         )
 
 
+# --------------------------------------------------
+# SAVE COMPLAINT ATTACHMENTS
+# --------------------------------------------------
+
 @app.post("/api/complaints/<complaint_id>/attachments")
 @require_auth
-
 def save_complaint_attachments(complaint_id):
 
     try:
@@ -585,14 +589,13 @@ def save_complaint_attachments(complaint_id):
             "attachments": result.data or []
         }), 201
 
-    except Exception:
-
+    except Exception as exc:
         app.logger.exception(
             "Saving complaint attachments failed"
         )
 
         return response_error(
-            "Could not save complaint attachments.",
+            f"Could not save complaint attachments: {str(exc)}",
             500
         )
 
