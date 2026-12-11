@@ -501,7 +501,7 @@ def save_complaint_attachments(complaint_id):
         if not complaint:
             return response_error("Complaint not found.", 404)
 
-        # Verify complaint ownership
+        # Verify ownership
         if (
             user["role"] != "citizen"
             or str(complaint["citizen_id"]) != str(user["id"])
@@ -530,9 +530,7 @@ def save_complaint_attachments(complaint_id):
             file_path = (item.get("file_path") or "").strip()
             file_name = (item.get("file_name") or "").strip()
             file_type = (item.get("file_type") or "").strip()
-            file_size = item.get("file_size")
 
-            # Validate storage path
             expected_prefix = f'{user["id"]}/{complaint_id}/'
 
             if (
@@ -544,39 +542,23 @@ def save_complaint_attachments(complaint_id):
                     "Invalid attachment storage path.", 400
                 )
 
-            # Validate file type
             if file_type not in allowed_types:
                 return response_error(
                     "Unsupported attachment type.", 400
                 )
 
-            # Validate filename
             if not file_name:
                 return response_error(
                     "Attachment filename is required.", 400
                 )
 
-            # Validate file size
-            if (
-                not isinstance(file_size, int)
-                or isinstance(file_size, bool)
-                or file_size <= 0
-                or file_size > 10 * 1024 * 1024
-            ):
-                return response_error(
-                    "Invalid file size. Maximum allowed size is 10 MB.",
-                    400
-                )
-
             rows.append({
                 "complaint_id": complaint_id,
-                "file_name": file_name[:255],
-                "file_path": file_path,
-                "file_type": file_type,
-                "file_size": file_size
+                "storage_path": file_path,
+                "original_filename": file_name[:255],
+                "content_type": file_type
             })
 
-        # Save attachment metadata
         result = (
             db()
             .table("complaint_attachments")
@@ -590,6 +572,7 @@ def save_complaint_attachments(complaint_id):
         }), 201
 
     except Exception as exc:
+
         app.logger.exception(
             "Saving complaint attachments failed"
         )
@@ -598,6 +581,7 @@ def save_complaint_attachments(complaint_id):
             f"Could not save complaint attachments: {str(exc)}",
             500
         )
+
 
 
 # --------------------------------------------------
