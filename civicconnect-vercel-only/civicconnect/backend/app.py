@@ -936,6 +936,70 @@ def update_status(complaint_id):
         "complaint": changed
     })
 
+# --------------------------------------------------
+# SEND COMPLAINT MESSAGE / REMARK
+# --------------------------------------------------
+
+@app.post("/api/complaints/<complaint_id>/messages")
+@require_roles("officer", "super_admin")
+def send_complaint_message(complaint_id):
+
+    payload = request.get_json(silent=True) or {}
+    note = (payload.get("note") or "").strip()
+    user = current_user()
+
+    if not note:
+        return response_error("Please enter a message.", 400)
+
+    if len(note) > 2000:
+        return response_error(
+            "Message cannot exceed 2000 characters.",
+            400
+        )
+
+    try:
+        query = (
+            db()
+            .table("complaints")
+            .select("id,complaint_number,status,assigned_officer_id")
+            .eq("id", complaint_id)
+        )
+
+        # Officers can message only complaints assigned to them.
+        if user["role"] == "officer":
+            query = query.eq("assigned_officer_id", user["id"])
+
+        complaint = query.maybe_single().execute().data
+
+        if not complaint:
+            return response_error(
+                "Complaint not found or not assigned to you.",
+                404
+            )
+
+        # Save the message without changing the complaint status.
+        log_history(
+            complaint_id,
+            user["id"],
+            complaint["status"],
+            complaint["status"],
+            note
+        )
+
+        return jsonify({
+            "message": "Complaint update sent successfully.",
+            "complaint_id": complaint_id,
+            "note": note
+        }), 201
+
+    except Exception:
+        app.logger.exception("Sending complaint message failed")
+
+        return response_error(
+            "Could not send complaint message.",
+            500
+        )
+
 
 
 # --------------------------------------------------
