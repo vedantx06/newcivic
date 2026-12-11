@@ -113,6 +113,13 @@ export default function Home() {
   const [uploading, setUploading] = useState(false);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [report, setReport] = useState<any>(null);
+  
+const [trackingData, setTrackingData] =
+  useState<ComplaintTracking | null>(null);
+
+const [trackingLoading, setTrackingLoading] = useState(false);
+const [trackingError, setTrackingError] = useState('');
+
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
