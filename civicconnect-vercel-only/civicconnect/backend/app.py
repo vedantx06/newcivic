@@ -730,9 +730,8 @@ def upload_complaint_files(complaint_id):
 
 
 
-
 # --------------------------------------------------
-# COMPLAINT DETAILS
+# COMPLAINT DETAILS WITH HISTORY AND ATTACHMENTS
 # --------------------------------------------------
 
 @app.get("/api/complaints/<complaint_id>")
@@ -741,51 +740,124 @@ def complaint_detail(complaint_id):
 
     user = current_user()
 
-    result = (
-        db()
-        .table("complaints")
-        .select("*")
-        .eq("id", complaint_id)
-        .maybe_single()
-        .execute()
-    )
-
-    complaint = result.data
-
-    if not complaint:
-        return response_error("Complaint not found.", 404)
-
-    if (
-        user["role"] == "citizen"
-        and complaint["citizen_id"] != user["id"]
-    ):
-        return response_error(
-            "You cannot access this complaint.",
-            403
+    try:
+        # Fetch complaint
+        result = (
+            db()
+            .table("complaints")
+            .select("*")
+            .eq("id", complaint_id)
+            .maybe_single()
+            .execute()
         )
 
-    if (
-        user["role"] == "officer"
-        and complaint.get("assigned_officer_id") != user["id"]
-    ):
-        return response_error(
-            "This complaint is not assigned to you.",
-            403
+        complaint = result.data
+
+        if not complaint:
+            return response_error("Complaint not found.", 404)
+
+        # Citizen privacy check
+        if (
+            user["role"] == "citizen"
+            and str(complaint["citizen_id"]) != str(user["id"])
+        ):
+            return response_error(
+                "You cannot access this complaint.",
+                403
+            )
+
+        # Officer privacy check
+        if (
+            user["role"] == "officer"
+            and str(complaint.get("assigned_officer_id")) != str(user["id"])
+        ):
+            return response_error(
+                "This complaint is not assigned to you.",
+                403
+            )
+
+        if user["role"] not in ("citizen", "officer", "super_admin"):
+            return response_error("Access denied.", 403)
+
+        # Fetch complaint history
+        history_result = (
+            db()
+            .table("complaint_history")
+            .select("*")
+            .eq("complaint_id", complaint_id)
+            .order("created_at")
+            .execute()
         )
 
-    history = (
-        db()
-        .table("complaint_history")
-        .select("*")
-        .eq("complaint_id", complaint_id)
-        .order("created_at")
-        .execute()
-    )
+        history = history_result.data or []
 
-    return jsonify({
-        "complaint": complaint,
-        "history": history.data or []
-    })
+        # Fetch complaint attachments
+        attachment_result = (
+            db()
+            .table("complaint_attachments")
+            .select("*")
+            .eq("complaint_id", complaint_id)
+            .execute()
+        )
+
+        attachments = attachment_result.data or []
+
+        # Generate private signed URLs
+        for attachment in attachments:
+
+            signed_url = None
+
+            try:
+                signed_result = (
+                    db()
+                    .storage
+                    .from_("complaint-evidence")
+                    .create_signed_url(
+                        attachment["storage_path"],
+                        3600
+                    )
+                )
+
+                signed_data = getattr(
+                    signed_result,
+                    "data",
+                    signed_result
+                )
+
+                if isinstance(signed_data, dict):
+                    signed_url = (
+                        signed_data.get("signedURL")
+                        or signed_data.get("signedUrl")
+                    )
+
+                if not signed_url:
+                    signed_url = getattr(
+                        signed_data,
+                        "signed_url",
+                        None
+                    )
+
+            except Exception:
+                app.logger.exception(
+                    "Could not generate attachment signed URL"
+                )
+
+            attachment["signed_url"] = signed_url
+
+        return jsonify({
+            "complaint": complaint,
+            "history": history,
+            "attachments": attachments
+        }), 200
+
+    except Exception:
+        app.logger.exception("Loading complaint details failed")
+
+        return response_error(
+            "Could not load complaint details.",
+            500
+        )
+
 
 
 # --------------------------------------------------
