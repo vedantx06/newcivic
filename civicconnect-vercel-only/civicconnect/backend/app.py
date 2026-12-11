@@ -1141,10 +1141,7 @@ def ai_complaint_assist():
 
     try:
 
-        model = os.getenv(
-            "GEMINI_MODEL",
-            "gemini-2.5-flash"
-        )
+     model = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
 
         result = requests.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
