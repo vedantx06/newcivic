@@ -520,6 +520,39 @@ async function trackComplaint(id: string) {
     }
   }
 
+
+async function sendComplaintMessage(id: string) {
+  const note = (messageDrafts[id] || '').trim();
+
+  if (!note) {
+    setError('Please enter a message.');
+    return;
+  }
+
+  setSendingMessageId(id);
+  setError('');
+  setMessage('');
+
+  try {
+    await api(`/complaints/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ note })
+    });
+
+    setMessage('Update sent to the citizen.');
+
+    setMessageDrafts(prev => ({
+      ...prev,
+      [id]: ''
+    }));
+  } catch (e: any) {
+    setError(e.message || 'Could not send update.');
+  } finally {
+    setSendingMessageId(null);
+  }
+}
+
+  
   async function assign(id: string) {
     const officer_id = assignments[id];
 
